@@ -38,7 +38,20 @@ phone / any network
 
 - [cloudflare/functions/[[path]].js](cloudflare/functions/[[path]].js) forwards every request to the tunnel link stored in a Cloudflare KV store (key `url`). When the host is off, visitors see an "offline" page that rechecks every 30 seconds.
 - [installer/quick-tunnel.ps1](installer/quick-tunnel.ps1) runs the tunnel on the host and reports each new link to `POST /__host/link` on the public address, signed with the host key (`LINK_SECRET`). The function only accepts `*.trycloudflare.com` links, so even a leaked key can't point the address at another site. The link is also kept in `logs\public-url.txt`.
-- [installer/setup-domain.ps1](installer/setup-domain.ps1) (**admin only**) creates the KV store and Pages project, stores the host key as a Pages secret, and deploys. It uses your own Cloudflare login (wrangler, browser, once). Re-run it after changing anything in `cloudflare/`. If you ever change `LINK_SECRET`, re-encrypt `.env.enc` and re-run Setup on the host.
+- The Pages project is connected to this GitHub repo, so every push to `main` redeploys `cloudflare/` on its own. No command-line tools are needed (see below).
+
+### Cloudflare Pages setup (admin, once, in the browser)
+
+All on [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages**:
+
+1. **Host key.** On your PC run `node installer/env-secret.js host-key`. It shows `LINK_SECRET` (it makes one in `.env` if there isn't one). Then run `node installer/env-secret.js encrypt` and commit `.env.enc`.
+2. **Project.** *Create → Pages → Connect to Git*. Pick `jorsen/coop-ledger`, name it **`feeds-ledger`**, production branch `main`, framework preset *None*, build command empty, **root directory `cloudflare`**, build output directory `public`.
+   - If an older `feeds-ledger` project that was uploaded directly (not from Git) exists, delete it first (*Settings → Delete project*). Otherwise the name isn't free. The KV store and its link are kept.
+3. **KV store.** *Settings → Bindings → Add → KV namespace*. Variable name **`LINKS`**, namespace `feeds-ledger-links` (create it under *Storage & Databases → KV* if it's missing).
+4. **Secret.** *Settings → Variables and Secrets → Add*, type *Secret*, name **`LINK_SECRET`**, value from step 1 (Production).
+5. **Deploy.** *Deployments → Retry deployment* (or push a commit) so the binding and secret take effect. https://feeds-ledger.pages.dev shows the "offline" page until the host reports its link.
+
+To change the host key: put a new `LINK_SECRET` in `.env`, update the secret in step 4 and redeploy (step 5), re-encrypt `.env.enc`, then re-run Setup on the host.
 
 No port forwarding is needed: the PC connects *out* to Cloudflare, so it works behind any router or ISP (including CGNAT).
 

@@ -31,4 +31,3 @@ public/swe-worker-*.js
 logs/
 installer/start-server.cmd
 tools/
-.wrangler/

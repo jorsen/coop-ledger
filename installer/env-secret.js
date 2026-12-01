@@ -6,6 +6,7 @@
 //   node installer/env-secret.js encrypt   # .env -> .env.enc (asks for a new passphrase)
 //   node installer/env-secret.js decrypt   # .env.enc -> .env (asks for the passphrase)
 //   node installer/env-secret.js check     # tests the DATABASE_URL in .env
+//   node installer/env-secret.js host-key  # shows LINK_SECRET (makes one in .env if missing)
 //
 // installer/setup.ps1 runs "decrypt" on a PC that has no .env yet.
 // Set ENV_PASSPHRASE to skip the question (scripts).
@@ -136,8 +137,19 @@ if (require.main === module) {
       console.log(`    Unlocked: ${Object.keys(values).join(', ')}`);
     } else if (cmd === 'check') {
       await check();
+    } else if (cmd === 'host-key') {
+      // The host key (LINK_SECRET): paste it into the Pages project's
+      // "Variables and Secrets" on the Cloudflare dashboard.
+      const env = parseEnv(fs.existsSync(ENV_FILE) ? fs.readFileSync(ENV_FILE, 'utf8') : '');
+      let key = env.LINK_SECRET;
+      if (!key || key.length < 32) {
+        key = crypto.randomBytes(48).toString('base64url');
+        writeEnv({ LINK_SECRET: key });
+        console.log('New LINK_SECRET saved in .env. Run "encrypt" next and commit .env.enc.');
+      }
+      console.log(`LINK_SECRET=${key}`);
     } else {
-      console.log('usage: node installer/env-secret.js encrypt | decrypt | check');
+      console.log('usage: node installer/env-secret.js encrypt | decrypt | check | host-key');
       process.exitCode = 1;
     }
   })().catch((err) => {

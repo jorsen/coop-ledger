@@ -5,7 +5,9 @@
 // one in the LINKS KV store (key "url"), so this address never changes for
 // visitors. When the host is off, visitors get an "offline" page.
 //
-// Deployed with: installer/setup-domain.ps1
+// Deployed by Cloudflare Pages from GitHub on every push (root directory
+// "cloudflare"); the LINKS KV binding and LINK_SECRET are set in the Pages
+// project's settings on the Cloudflare dashboard. See SELF-HOSTING.md.
 
 const OFFLINE_PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,7 +39,8 @@ function offline() {
 
 // The host PC reports its new tunnel link here (installer/quick-tunnel.ps1):
 //   POST /__host/link   Authorization: Bearer <LINK_SECRET>   {"url": "https://x.trycloudflare.com"}
-// LINK_SECRET is a Pages secret (set by installer/setup-domain.ps1) and is in
+// LINK_SECRET is a Pages secret (Cloudflare dashboard; made with
+// "node installer/env-secret.js host-key") and is in
 // the encrypted .env.enc, so a host PC needs no Cloudflare login or API token.
 const LINK_PATH = '/__host/link';
 // (api.trycloudflare.com is Cloudflare's own API, never a tunnel.)
