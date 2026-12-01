@@ -144,7 +144,13 @@ export default function BackupPage() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Restore failed');
-      setRestoreStatus({ type: 'success', message: 'Database restored successfully. All data has been replaced.' });
+      const restored = Object.entries((json.restored ?? {}) as Record<string, number>)
+        .map(([table, n]) => `${n} ${table.replace(/_/g, ' ')}`)
+        .join(', ');
+      setRestoreStatus({
+        type: 'success',
+        message: `Database restored successfully. All data has been replaced${restored ? `: ${restored}` : ''}.`,
+      });
     } catch (e) {
       setRestoreStatus({ type: 'error', message: e instanceof Error ? e.message : 'Restore failed' });
     } finally {
@@ -194,7 +200,7 @@ export default function BackupPage() {
           <div className="flex-1">
             <h2 className="font-semibold text-gray-900 dark:text-white">Export Backup</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 mb-5">
-              Snapshot all data — clients, batches, transactions, feed prices, expenses, pig sales — and save it to cloud storage. You can download it anytime from the list below.
+              Snapshot all your data (every table in the database: clients, batches, head batches, transactions, feed types and prices, expenses, pig sales, settings, activity log) and save it to cloud storage. You can download it anytime from the list below.
             </p>
             <div className="flex items-center gap-4 flex-wrap">
               <button
@@ -298,7 +304,8 @@ export default function BackupPage() {
             <h2 className="font-semibold text-gray-900 dark:text-white">Import / Restore</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 mb-5">
               Upload a backup file to restore all data.{' '}
-              <span className="text-red-600 dark:text-red-400 font-medium">This will permanently replace ALL current data.</span>
+              <span className="text-red-600 dark:text-red-400 font-medium">This will permanently replace ALL current data.</span>{' '}
+              If anything in the file can&apos;t be restored, nothing is changed.
             </p>
 
             {restoreStatus && (
